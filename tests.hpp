@@ -1,3 +1,6 @@
+#include <cmath>
+#include <initializer_list>
+
 // Exercise an actual x64 detour on an isolated projection fixture.
 __declspec(noinline) void fixture(const View* view, const Byte* axis, void* camera, Projection* p) {
     const float h = *static_cast<float*>(camera);
@@ -10,8 +13,6 @@ __declspec(noinline) void fixture(const View* view, const Byte* axis, void* came
     p->prefix[0] = view->flags;
 }
 int main() {
-    config = readSettings(L"..\\config.ini");
-    assert(config.enabled && config.removeBars && config.correct);
     Calculate volatile call = fixture;
     assert(attach(reinterpret_cast<void*>(&fixture)));
     View view{};
@@ -36,16 +37,16 @@ int main() {
     call(&view,&axis,&h,&p);
     assert(p.prefix[0]==3);
     view.mode=0;
-    config.removeBars=false;
+    p.right=p.left;
     call(&view,&axis,&h,&p);
     assert(p.prefix[0]==3);
-    config.removeBars=true;
-    config.correct=false;
-    config.multiplier=2;
+    p.right=p.left+5120;
+    view.flags=2;
     call(&view,&axis,&h,&p);
     assert(p.matrix[0][0]==.5f && p.prefix[0]==2);
+    view.flags=3;
     detach();
     call(&view,&axis,&h,&p);
     assert(p.prefix[0]==3 && p.matrix[0][0]==1);
-    puts("Native detour, projection, config and removal tests passed.");
+    puts("Native detour, projection and removal tests passed.");
 }

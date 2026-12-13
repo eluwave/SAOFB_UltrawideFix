@@ -2,11 +2,10 @@
 #define NOMINMAX
 #include <windows.h>
 #include <MinHook.h>
-#include <cmath>
 #include <cstdint>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
-#include <filesystem>
 #include <cassert>
 #ifndef TEST
 #include <Mod/CppUserModBase.hpp>
@@ -15,30 +14,7 @@
 
 namespace {
 using Byte = unsigned char;
-struct Settings {
-    bool enabled = true, removeBars = true, correct = true;
-    float multiplier = 1.f, reference = 16.f / 9.f;
-} config;
-
-Settings readSettings(const wchar_t* path) {
-    auto read = [path](const wchar_t* key, wchar_t (&buf)[64]) {
-        return GetPrivateProfileStringW(L"UltrawideFix", key, L"", buf, 64, path);
-    };
-    auto flag = [&](const wchar_t* key) {
-        wchar_t buf[64]{};
-        read(key, buf);
-        return _wcsicmp(buf, L"false") && wcscmp(buf, L"0");
-    };
-    auto number = [&](const wchar_t* key, float fallback, float low, float high) {
-        wchar_t buf[64]{}, *end{};
-        if (!read(key, buf)) return fallback;
-        float value = wcstof(buf, &end);
-        return !*end && value >= low && value <= high ? value : fallback;
-    };
-    return {flag(L"Enabled"), flag(L"RemoveBlackBars"), flag(L"CorrectFOV"),
-            number(L"FOVMultiplier", 1.f, .5f, 2.f),
-            number(L"ReferenceAspectRatio", 16.f/9.f, 1.f, 4.f)};
-}
+constexpr float referenceAspect = 16.f / 9.f;
 
 // SAOFB Win64 UE 4.17.2 only. The original function reads through +0x547.
 // Copy the view as opaque bytes so the camera's stored settings never change.
@@ -61,12 +37,11 @@ void* target{};
 void project(const View* view, const Byte* axis, void* viewport, Projection* out) {
     const auto width = int64_t(out->right) - out->left;
     const auto height = int64_t(out->bottom) - out->top;
-    if (!config.enabled || view->mode != 0 || width <= 0 || height <= 0 ||
-        (!config.removeBars && (view->flags & 1))) {
+    if (view->mode != 0 || width <= 0 || height <= 0) {
         return original(view, axis, viewport, out);
     }
     alignas(16) View local;
-    if (config.removeBars && (view->flags & 1)) {
+    if (view->flags & 1) {
         std::memcpy(&local, view, sizeof local);
         local.flags &= 0xfe;
         view = &local;
@@ -74,14 +49,13 @@ void project(const View* view, const Byte* axis, void* viewport, Projection* out
     // Ask UE for its normal horizontal projection, retaining dynamic zoom,
     // near plane and off-center terms. Only scale the two focal lengths.
     const Byte maintainX = 1;
-    original(view, config.correct ? &maintainX : axis, viewport, out);
-    float scale = 1.f / config.multiplier;
-    if (config.correct) {
-        const float aspect = float(width) / float(height);
-        if (aspect > config.reference) scale *= config.reference / aspect;
+    original(view, &maintainX, viewport, out);
+    const float aspect = float(width) / float(height);
+    if (aspect > referenceAspect) {
+        const float scale = referenceAspect / aspect;
+        out->matrix[0][0] *= scale;
+        out->matrix[1][1] *= scale;
     }
-    out->matrix[0][0] *= scale;
-    out->matrix[1][1] *= scale;
 }
 
 bool attach(void* address) {
@@ -118,25 +92,11 @@ void* findProjection() {
 }
 class UltrawideFix final : public RC::CppUserModBase {
 public:
-    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.0.0"); }
+    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.0.1"); }
     ~UltrawideFix() override { detach(); }
     void on_unreal_init() override {
         using namespace RC;
         if (target) return;
-        HMODULE module{};
-        wchar_t path[32768]{};
-        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                reinterpret_cast<LPCWSTR>(&target), &module) ||
-                !GetModuleFileNameW(module, path, 32768)) {
-            Output::send<LogLevel::Warning>(STR("[UltrawideFix] Cannot locate mod folder.\n"));
-            return;
-        }
-        config = readSettings((std::filesystem::path(path).parent_path().parent_path()/L"config.ini").c_str());
-        if (!config.enabled) {
-            Output::send<LogLevel::Normal>(STR("[UltrawideFix] Disabled by config.ini.\n"));
-            return;
-        }
         auto* fn = findProjection();
         if (fn && attach(fn))
             Output::send<LogLevel::Normal>(STR("[UltrawideFix] Projection hook active.\n"));

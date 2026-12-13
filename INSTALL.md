@@ -10,17 +10,9 @@ Built for SAOFB Win64 (UE 4.17.2) with [UE4SS](https://github.com/UE4SS-RE/RE-UE
 
 No Engine.ini edits are needed. Remove the UltrawideFix folder with the game closed to uninstall. Restore the Lua file if you want to switch back.
 
-## Configuration
+## Camera behavior
 
-Edit UltrawideFix/config.ini and restart the game.
-
-| Key | Default | Effect |
-| --- | --- | --- |
-| Enabled | true | Set to false to skip hook installation. |
-| RemoveBlackBars | true | Release the camera aspect constraint for perspective views. If false, constrained views keep their original projection. |
-| CorrectFOV | true | Preserve the horizontal FOV up to the reference ratio and expand the sides beyond it. If false, use the game's axis setting. |
-| FOVMultiplier | 1.0 | Scale visible span from 0.5 to 2.0. Higher values show more of the scene. |
-| ReferenceAspectRatio | 1.777778 | Baseline width divided by height, from 1.0 to 4.0. |
+The mod preserves the original 16:9 vertical framing on wider displays. At 16:9 and narrower it keeps the original horizontal field of view. There are no settings to edit. Upgrading from 1.0.0? You can delete the old config.ini. The mod ignores it.
 
 The hook adjusts the two focal lengths after UE computes the current projection, including camera zoom. Orthographic views pass through unchanged. This does not reformat the HUD or remove bars embedded in video.
 

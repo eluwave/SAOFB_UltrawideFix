@@ -100,7 +100,9 @@ try {
     & cl.exe @opts /LD ..\main.cpp @objects "/Fe:$dlls/main.dll" /link /IMPLIB:main.lib $importLibrary
     if ($LASTEXITCODE) {throw 'Compilation failed'}
     New-Item -ItemType File -Force -Path (Join-Path $package 'enabled.txt') | Out-Null
-    Copy-Item ..\config.ini $package
+    # Drop the obsolete settings file when rebuilding over a 1.0.0 package.
+    $legacy = Join-Path $package 'config.ini'
+    if (Test-Path -LiteralPath $legacy) { Remove-Item -LiteralPath $legacy }
     Copy-Item minhook/LICENSE.txt "$package/MinHook-LICENSE.txt"
     Compress-Archive -Path $package -DestinationPath "$dist/UltrawideFix.zip" -Force
 } finally {Pop-Location}
