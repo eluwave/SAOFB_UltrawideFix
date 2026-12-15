@@ -7,9 +7,11 @@
 #include <cstdio>
 #include <cstring>
 #include <cassert>
+#include "scope.hpp"
 #ifndef TEST
 #include <Mod/CppUserModBase.hpp>
 #include <DynamicOutput/DynamicOutput.hpp>
+#include "scope_ui.hpp"
 #endif
 
 namespace {
@@ -91,16 +93,18 @@ void* findProjection() {
     return fn;
 }
 class UltrawideFix final : public RC::CppUserModBase {
+    scope::Monitor mask;
 public:
-    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.0.1"); }
+    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.1.0"); }
     ~UltrawideFix() override { detach(); }
     void on_unreal_init() override {
         using namespace RC;
         if (target) return;
         auto* fn = findProjection();
-        if (fn && attach(fn))
+        if (fn && attach(fn)) {
+            mask.start();
             Output::send<LogLevel::Normal>(STR("[UltrawideFix] Projection hook active.\n"));
-        else
+        } else
             Output::send<LogLevel::Warning>(STR("[UltrawideFix] Unsupported build, conflicting patch or hook failure. Check BitFix.\n"));
     }
 };

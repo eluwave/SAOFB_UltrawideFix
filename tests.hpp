@@ -12,7 +12,34 @@ __declspec(noinline) void fixture(const View* view, const Byte* axis, void* came
     p->matrix[3][2] = 10.f;
     p->prefix[0] = view->flags;
 }
+void checkScope() {
+    using namespace scope;
+    constexpr Rect stock[]{{0,-200,960,740},{960,-200,960,740},
+                           {0,540,960,740},{960,540,960,740}};
+    for (unsigned i=0;i<4;i++) assert(compatible(stock[i],i));
+    assert(!compatible(stock[1],0));
+    assert(!extent(1920,1080,0).w && !extent(0,1080,1).w);
+    assert(extent(1920,1080,1).w==964 && extent(1920,1080,1).h==740);
+    struct Screen {float width,height;};
+    constexpr Screen screens[]{{1920,1080},{3440,1440},{2560,1080},{5120,1440},
+                                {1280,1024},{3840,2160},{1365,767}};
+    for(auto res:screens) for(float scale:{.5f,.7f,1.f,1.25f}) {
+        for(float dpi:{scale,scale*res.height/1080.f}) {
+            auto size=extent(res.width,res.height,dpi);
+            for(unsigned i=0;i<4;i++) {
+                auto r=quadrant(size,i);
+                assert(compatible(r,i));
+                assert((i&1 ? r.x : r.x+r.w)==960);
+                assert((i&2 ? r.y : r.y+r.h)==540);
+                assert(r.w*dpi>=res.width/2 && r.h*dpi>=res.height/2);
+            }
+        }
+    }
+    puts("Scope mask coverage and center tests passed (56 viewport/scale cases).");
+}
+
 int main() {
+    checkScope();
     Calculate volatile call = fixture;
     assert(attach(reinterpret_cast<void*>(&fixture)));
     View view{};
