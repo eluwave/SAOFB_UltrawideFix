@@ -4,7 +4,6 @@
 #include <Unreal/UObjectGlobals.hpp>
 #include <Unreal/UObject.hpp>
 #include <Unreal/CoreUObject/UObject/Class.hpp>
-#include <Unreal/FWeakObjectPtr.hpp>
 #include <vector>
 
 namespace scope {
@@ -63,15 +62,13 @@ inline bool resize(UObject* widget) {
 
 class Monitor {
     Hook::GlobalCallbackId callback{};
-    FWeakObjectPtr active;
-    ULONGLONG nextCheck{}, nextSearch{};
+    ULONGLONG nextCheck{};
     void tick() {
         const auto now = GetTickCount64();
         if (now < nextCheck) return;
-        nextCheck = now + 250;
-        if (auto* widget = active.Get(); widget && now < nextSearch && resize(widget)) return;
-        active.Reset();
-        nextCheck = now + 1500;
+        // Never keep a HUD object across ticks. On this UE4SS build even
+        // constructing a weak reference can crash while allocating its serial.
+        nextCheck = now + 1000;
         // Avoid searching the object list in menus where the HUD isn't loaded.
         if (!UObjectGlobals::StaticFindObject<UObject*>(nullptr,nullptr,
                 STR("/Game/Product/UI/Widget/HUD/Parts/ADS/WBP_RifleScope.WBP_RifleScope_C"))) return;
@@ -82,11 +79,7 @@ class Monitor {
             const auto path = widget->GetFullName();
             if (path.contains(L"WidgetArchetype") || path.contains(L"Default__") ||
                 path.contains(L"_C:WidgetTree")) continue;
-            if (resize(widget)) {
-                active = widget;
-                nextSearch = now + 15000;
-                nextCheck = now + 250;
-            }
+            if (resize(widget)) nextCheck = now + 500;
         }
     }
 public:

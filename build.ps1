@@ -99,6 +99,11 @@ try {
     if ($LASTEXITCODE) {throw 'Tests failed'}
     & cl.exe @opts /LD ..\main.cpp @objects "/Fe:$dlls/main.dll" /link /IMPLIB:main.lib $importLibrary
     if ($LASTEXITCODE) {throw 'Compilation failed'}
+    # Regression check for the 1.1.0 area-load crash on UE4SS 17e30d5c.
+    $imports = & dumpbin.exe /nologo /imports "$dlls/main.dll"
+    if ($LASTEXITCODE -or ($imports -match 'FWeakObjectPtr|AllocateSerialNumber')) {
+        throw 'Unexpected UE4SS weak object dependency or unreadable DLL'
+    }
     New-Item -ItemType File -Force -Path (Join-Path $package 'enabled.txt') | Out-Null
     # Drop the obsolete settings file when rebuilding over a 1.0.0 package.
     $legacy = Join-Path $package 'config.ini'

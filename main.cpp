@@ -95,7 +95,7 @@ void* findProjection() {
 class UltrawideFix final : public RC::CppUserModBase {
     scope::Monitor mask;
 public:
-    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.1.0"); }
+    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.1.1"); }
     ~UltrawideFix() override { detach(); }
     void on_unreal_init() override {
         using namespace RC;
