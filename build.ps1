@@ -104,6 +104,9 @@ try {
     if ($LASTEXITCODE -or ($imports -match 'FWeakObjectPtr|AllocateSerialNumber')) {
         throw 'Unexpected UE4SS weak object dependency or unreadable DLL'
     }
+    if ($imports -match 'FindAllOf@|ForEachUObject@') {
+        throw 'Full object scans can cause periodic stutter without UE4SS hash tables'
+    }
     New-Item -ItemType File -Force -Path (Join-Path $package 'enabled.txt') | Out-Null
     # Drop the obsolete settings file when rebuilding over a 1.0.0 package.
     $legacy = Join-Path $package 'config.ini'

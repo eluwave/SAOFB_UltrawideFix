@@ -8,6 +8,7 @@
 #include <cstring>
 #include <cassert>
 #include "scope.hpp"
+
 #ifndef TEST
 #include <Mod/CppUserModBase.hpp>
 #include <DynamicOutput/DynamicOutput.hpp>
@@ -49,7 +50,7 @@ void project(const View* view, const Byte* axis, void* viewport, Projection* out
         view = &local;
     }
     // Ask UE for its normal horizontal projection, retaining dynamic zoom,
-    // near plane and off-center terms. Only scale the two focal lengths.
+    // near plane and off-center terms in all game modes.
     const Byte maintainX = 1;
     original(view, &maintainX, viewport, out);
     const float aspect = float(width) / float(height);
@@ -93,16 +94,16 @@ void* findProjection() {
     return fn;
 }
 class UltrawideFix final : public RC::CppUserModBase {
-    scope::Monitor mask;
+    scope::Monitor hudMonitor;
 public:
-    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.1.1"); }
+    UltrawideFix() { ModName=STR("UltrawideFix"); ModVersion=STR("1.2.6"); }
     ~UltrawideFix() override { detach(); }
     void on_unreal_init() override {
         using namespace RC;
         if (target) return;
         auto* fn = findProjection();
         if (fn && attach(fn)) {
-            mask.start();
+            hudMonitor.start();
             Output::send<LogLevel::Normal>(STR("[UltrawideFix] Projection hook active.\n"));
         } else
             Output::send<LogLevel::Warning>(STR("[UltrawideFix] Unsupported build, conflicting patch or hook failure. Check BitFix.\n"));

@@ -1,4 +1,25 @@
-# UltrawideFix changelog
+# Ultrawide and UI Scaling Fix changelog
+
+## 1.2.6 - UI scaling and menu fixes
+
+Changes since 1.1.1, including the intermediate test builds. The mod folder remains `UltrawideFix` so existing installations can be updated in place.
+
+### HUD and performance
+
+- Kept party commands such as Act Freely near the bottom center when reducing UI scale.
+- Anchored interaction prompts such as Talk near the center and damage effects to all four corners.
+- Adjusted title and loading artwork to fill the screen without stretching. Tips and the loading indicator retain their UI scale.
+- Reduced visible movement as menus open by checking their positions earlier.
+- Removed repeated game-wide searches from the rifle scope fix to prevent periodic stutter.
+
+### Menus
+
+- Vertically aligned Status and Equipment panels on opposite sides, with the character preview centered where space permits.
+- Kept Skill Sets and Gadget Sets together on the left in both the character and terminal menus.
+- Aligned Friend List, Change Memory Chip, Disguise Settings and Player Card menus. Card views keep the characters on the left and the card on the right.
+- Adjusted accessory crafting, shops, storage, Item Box, terminal customization data, and the Voice, Music and Sub Event libraries.
+- Vertically aligned Help, Options, title screen Graphics Settings and Load Data. The save preview pair moves toward the center where space permits.
+- Kept character creation and costume color controls on the left with the original camera framing.
 
 ## 1.1.1 - Area loading hotfix
 
